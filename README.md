@@ -27,7 +27,7 @@ A full command list is available via `!help` once the bot is running.
 
 - **Node.js 18+** (Docker option below skips this)
 - **A Discord bot account** — create one at https://discord.com/developers/applications
-- **(Optional)** An OpenAI API key for the `!ask` command — https://platform.openai.com/api-keys
+- **(Optional)** An OpenAI API key for the `!ask` command — https://platform.openai.com/api-keys (without one, keep the `sk-none` placeholder in `.env`, because the bot does not start if the value is empty)
 - **(Optional)** Docker + Docker Compose for the containerised setup
 
 ### Discord application setup
@@ -48,7 +48,7 @@ In the Developer Portal for your application:
 
 ```bash
 git clone https://github.com/theeromi/community-discord-bot.git
-cd dimandem-bot
+cd community-discord-bot
 
 # 1. Configure
 cp .env.example .env                 # then edit .env
@@ -68,12 +68,17 @@ npm start
 
 ```bash
 git clone https://github.com/theeromi/community-discord-bot.git
-cd dimandem-bot
+cd community-discord-bot
 
 cp .env.example .env                 # edit .env
 cp config.example.js config.js       # edit config.js
 
-docker compose up -d --build
+# Create the database once, before the first start
+touch dimandem.db
+docker compose build
+docker compose run --rm dimandem-bot node init-database.js
+
+docker compose up -d
 docker logs -f dimandem-bot
 ```
 
@@ -102,7 +107,7 @@ See `config.example.js` for the full annotated template.
 
 ## Cost note (OpenAI)
 
-The `!ask` command uses the OpenAI Chat Completions API (`gpt-3.5-turbo`, capped at 200 output tokens, rate-limited to 3 requests per user per 5 minutes). If you set `OPENAI_API_KEY`, **you** pay for the usage on your own OpenAI account. Leave it blank to disable the command.
+The `!ask` command uses the OpenAI Chat Completions API (`gpt-3.5-turbo`, capped at 200 output tokens, rate-limited to 3 requests per user per 5 minutes). If you set `OPENAI_API_KEY`, **you** pay for the usage on your own OpenAI account. To run without it, set it to `sk-none`. Do not leave it empty, or the bot will not start.
 
 ## Deploy to Railway (one click)
 
@@ -110,7 +115,7 @@ Use the **Deploy on Railway** button at the top of this README. Railway will:
 
 1. Fork the repo into your account
 2. Build the Docker image automatically
-3. Prompt you for `DISCORD_TOKEN` (required) and optional `OPENAI_API_KEY`, `BOT_OWNER_ID`, `GUILD_ID`
+3. Prompt you for `DISCORD_TOKEN` and `OPENAI_API_KEY` (both must have a value, use `sk-none` if you have no OpenAI key) and optional `BOT_OWNER_ID`, `GUILD_ID`
 4. Spin up the bot — you'll see it come online in your Discord server within 1-2 minutes
 
 **Persistent storage (important):** After the first deploy, go to your Railway service → **Settings → Volumes** → add a 1GB volume mounted at `/app/data`. Then in **Variables**, add `DB_PATH=/app/data/dimandem.db`. Without this step, your XP / economy / member data resets every time Railway redeploys.
@@ -120,7 +125,7 @@ Use the **Deploy on Railway** button at the top of this README. Railway will:
 ## Updating
 
 ```bash
-cd dimandem-bot
+cd community-discord-bot
 git pull
 npm install                           # if package.json changed
 docker compose up -d --build          # if running via Docker
