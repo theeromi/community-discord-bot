@@ -40,7 +40,7 @@ A step-by-step walkthrough for installing dimandem-bot on your own server. The [
 
 ```bash
 git clone https://github.com/theeromi/community-discord-bot.git
-cd dimandem-bot
+cd community-discord-bot
 ```
 
 ## Step 4 — Configure
@@ -56,7 +56,7 @@ chmod 600 .env   # so other users on the system can't read your tokens
 Fill in:
 
 - `DISCORD_TOKEN` — the token from step 1
-- `OPENAI_API_KEY` — paste your key from https://platform.openai.com/api-keys, or leave blank to disable `!ask`
+- `OPENAI_API_KEY` — paste your key from https://platform.openai.com/api-keys, or keep the `sk-none` placeholder if you don't want `!ask`. Do not leave it empty, or the bot will not start.
 - `BOT_OWNER_ID` — your Discord user ID (enable Developer Mode in Discord, then right-click your name → Copy User ID)
 - `GUILD_ID` — your Discord server ID (right-click your server icon → Copy Server ID). Optional but recommended — if you skip it, the bot uses whichever server it joined first, which is fine for most single-server setups.
 
@@ -94,8 +94,18 @@ The bot prints log lines as it starts. When you see something like `Logged in as
 
 The shipped `docker-compose.yml` bind-mounts your working directory into the container so you can edit files and restart for fast iteration.
 
+Create the database once, before the first start. The `touch` matters: without it Docker creates a folder called `dimandem.db` instead of a file.
+
 ```bash
-docker compose up -d --build
+touch dimandem.db
+docker compose build
+docker compose run --rm dimandem-bot node init-database.js
+```
+
+Then start the bot:
+
+```bash
+docker compose up -d
 docker logs -f dimandem-bot
 ```
 
@@ -105,8 +115,17 @@ Press Ctrl+C to stop watching the logs (the bot keeps running). To stop the bot 
 
 For a production deployment use `docker-compose.prod.yml` instead. It does **not** mount your source into the container, stores the SQLite DB on a named volume that survives rebuilds, and caps log size.
 
+Create the database once, before the first start:
+
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml build
+docker compose -f docker-compose.prod.yml run --rm dimandem-bot node init-database.js
+```
+
+Then start the bot:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml logs -f
 ```
 
@@ -143,7 +162,7 @@ If nothing happens:
 ## Updating later
 
 ```bash
-cd dimandem-bot
+cd community-discord-bot
 git pull
 npm install                       # only if package.json changed
 docker compose up -d --build      # if running via Docker
@@ -171,7 +190,13 @@ Run `npm install` again.
 Run `node init-database.js` to (re)initialise the schema. Your existing data gets backed up to a timestamped `.db` file before anything is overwritten.
 
 ### `!ask` says "AI features are not configured"
-You haven't set `OPENAI_API_KEY` in `.env`. Add it and restart the bot.
+`OPENAI_API_KEY` is not set in `.env`. Add your key, or `sk-none` to run without `!ask`, and restart the bot.
+
+### "Missing required environment variable: OPENAI_API_KEY"
+The value in `.env` is empty. Put your key there, or `sk-none` if you don't use `!ask`.
+
+### "no such table: users"
+The database was never created. Stop the bot, run `node init-database.js` once (with Docker: `docker compose run --rm dimandem-bot node init-database.js`), and start it again.
 
 ## Cost expectations
 
