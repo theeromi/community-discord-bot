@@ -15,7 +15,8 @@ RUN npm rebuild sqlite3
 
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S botuser -u 1001 -G nodejs && \
-    chown -R botuser:nodejs /app && \
+    mkdir -p /data && \
+    chown -R botuser:nodejs /app /data && \
     chmod 755 /app
 
 USER botuser
